@@ -1545,6 +1545,7 @@ load().then(()=>{ patchBars(); chipBlock(); if(window.__renderIns) __renderIns()
 .tn-watch{margin:0;padding-left:1.2em;font-size:13.5px;line-height:1.7}
 .tn-ai{font-size:13px;line-height:1.7;border-top:1px solid var(--line);padding-top:6px}
 .tn-ai summary{cursor:pointer;color:var(--tw);font-size:12.5px}
+#tn-pick-s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tn-ai p{margin:2px 0}
 .tn-ai a{color:var(--tw);text-decoration:none}
 .tn-more{align-self:stretch;font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:8px;padding:9px;cursor:pointer}
@@ -1599,9 +1600,10 @@ function render(){
     (T.cal||[]).map(c=>{const i=c.indexOf('：');return `<li>${i>0?`<b>${esc(c.slice(0,i))}</b>：${esc(c.slice(i+1))}`:esc(c)}</li>`;}).join('');
   // 法人連買＋交易熱度升溫觀察名單（insights.py watch_list；預設收合；只描述，不是推薦）
   // ＋投信由不買轉買（insights.py trust_new；12/03 第 5 步）併在同一個收合列，第二段
-  const P=T.pick, Z=T.tz;
-  $('#tn-pick').hidden=!P&&!Z;
-  if(P||Z) $('#tn-pick-s').textContent=[P?`法人連買＋熱度 ${P.items.length} 檔`:'',Z?`投信轉買 ${Z.items.length} 檔`:''].filter(Boolean).join('・')+'（只描述，非推薦）';
+  // ＋籌碼變乾淨（insights.py clean_chip；12/03 第 7 步）第三段；摘要縮短避免 375px 換行
+  const P=T.pick, Z=T.tz, CL=T.cl;
+  $('#tn-pick').hidden=!P&&!Z&&!CL;
+  if(P||Z||CL) $('#tn-pick-s').textContent=[P?`連買熱度 ${P.items.length}`:'',Z?`投信轉買 ${Z.items.length}`:'',CL?`籌碼乾淨 ${CL.items.length}`:''].filter(Boolean).join('・')+'（非推薦）';
   let ph='';
   if(P){
     const r=P.rule;
@@ -1615,6 +1617,13 @@ function render(){
       `<div class="tn-fr"><button class="tn-fi" data-stk="${esc(x.code)}" data-m="tw" data-name="${esc(x.name)}" title="${esc(x.ind)}・${esc(fmtD(x.since))} 起投信連買，買超占這幾天成交值 ${x.pct}%・前 ${r[5]} 天投信買超 ${x.pre_bd} 天、淨額 ${x.pre} 億${inP.has(x.code)?'・也在上面「法人連買＋熱度」名單':''}">`+
       `<b>${esc(x.name)}</b>${inP.has(x.code)?'<span class="hint">★</span>':''} <span class="hint">${esc(x.code)}</span> 連${x.days}天 <span class="up">+${y(x.yi)}億</span> <span class="hint">前${r[5]}天${x.pre>0?'+':x.pre<0?'−':''}${x.pre?y(Math.abs(x.pre)):'0'}億</span></button></div>`).join('')+
       `<div class="hint" style="font-size:11px;line-height:1.5;margin-top:3px">投信前 ${r[5]} 個交易日幾乎沒買（買超 ≤${r[6]} 天、淨額 ≤${r[7]} 億），最近連 ≥${r[2]} 天每天買超 ≥${r[0]} 億且 ≥ 當天成交值 ${r[1]}%。★＝兩份名單都有。法人資料至 ${esc(fmtD(Z.date))}。只描述投信買法的變化，不是推薦、不預測漲跌；投信調整 ETF 成分、季底作帳也會造成連買。</div>`;
+  }
+  if(CL){
+    const y=v=>Math.abs(v)>=10?v.toFixed(0):v.toFixed(1), pc=v=>`<span class="${v>0?'up':v<0?'down':'hint'}">5日${v>0?'+':v<0?'−':''}${Math.abs(v).toFixed(1)}%</span>`;
+    ph+=`<div class="tn-fh" style="margin-top:6px"><b>籌碼變乾淨</b> <span class="hint">法人買、融資減</span></div>`+(CL.items.length?'':`<div class="hint">${fmtD(CL.date)} 沒有符合的股票</div>`)+CL.items.map(x=>
+      `<div class="tn-fr"><button class="tn-fi" data-stk="${esc(x.code)}" data-m="tw" data-name="${esc(x.name)}" title="${esc(x.ind)}・外資＋投信 5 日買超占成交值 ${x.pct}%・融資 5 日 ${x.mg_lots} 張">`+
+      `<b>${esc(x.name)}</b> <span class="hint">${esc(x.code)}</span> 法人<span class="up">+${y(x.yi)}億</span> <span class="hint">融資−${Math.abs(x.mg).toFixed(0)}%</span> ${pc(x.r5)}</button></div>`).join('')+
+      `<div class="hint" style="font-size:11px;line-height:1.5;margin-top:3px">外資＋投信 5 日買超、融資 5 日減少 ≥${CL.rule[3]}%，排除 5 日跌超過 ${Math.abs(CL.rule[5])}%（避免斷頭）。融資至 ${esc(fmtD(CL.date))}（約 21 點公布）。只描述，非推薦；融資減少也可能是追繳、停資或處置。</div>`;
   }
   $('#tn-pick-t').innerHTML=ph;
   const live=TW&&TW.live&&TW.live.intraday;

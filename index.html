@@ -270,7 +270,7 @@ td.r,th.r{text-align:right}
       <div class="card"><h3><span class="flow-dot up-bg"></span>買超前 20</h3><div class="meta" id="flow-tw-meta"></div><div class="tscroll"><table id="flow-tw-buy"></table></div></div>
       <div class="card"><h3><span class="flow-dot down-bg"></span>賣超前 20</h3><div class="meta">單位：億元（買賣超張數 × 當日收盤價）</div><div class="tscroll"><table id="flow-tw-sell"></table></div></div>
     </div>
-    <div class="card" style="margin-top:16px"><h3>法人資金流進／流出哪些產業</h3><div class="meta">各產業個股買賣超金額加總（億元），點產業看相關個股</div><div class="fi-wrap" id="flow-tw-ind"></div></div>
+    <div class="card" style="margin-top:16px"><h3>法人資金流進／流出哪些產業</h3><div class="meta">各產業個股買賣超金額加總（億元），點產業看相關個股</div><div class="fi-wrap" id="flow-tw-ind"></div><details class="trd" id="flow-tw-trend" hidden><summary id="trd-s"></summary><div id="trd-t"></div></details></div>
   </div>
   <div data-mk="us" class="flow-block">
     <div class="flow-bar"><span class="flag us">US</span><b>帶量上漲／帶量下跌</b><span class="hint">美股沒有公開的法人買賣資料，這裡是推估</span><div class="seg uboard-seg" role="group" aria-label="美股交易所"></div></div>
@@ -642,6 +642,19 @@ if(canHover){
 .fi-tg.b{color:var(--up);border:1px solid var(--up)} .fi-tg.s{color:var(--down);border:1px solid var(--down)}
 .fi-note{font-size:11px;color:var(--muted);margin-top:4px;grid-column:1/-1}
 .fi-row .btrack{height:12px}
+/* 12/03 路線圖第 6 步：產業近 20 日法人資金趨勢（預設收合） */
+.trd{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+.trd summary{cursor:pointer;color:var(--tw,#2f6fde);font-size:12.5px;padding:4px 0}
+.trd-h,.trd-r{display:grid;grid-template-columns:5.6em 3.3em 3.5em 2.9em 1fr;gap:5px;align-items:center}
+.trd-h{font-size:11px;color:var(--muted);margin:4px 0 2px}
+.trd-r{font-size:12px;padding:3px 4px;margin-inline:-4px;border-radius:6px;cursor:pointer;border:0;background:transparent;color:inherit;font-family:inherit;text-align:left;width:calc(100% + 8px);min-height:24px}
+.trd-r:hover{background:var(--hover)}
+.trd-r .tn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trd-r .tn i{font-style:normal;color:var(--muted)}
+.trd-r .num{font-family:var(--mono);text-align:right}
+.trd-r .tp{color:var(--muted);font-size:11px;text-align:right;font-family:var(--mono)}
+.trd-r svg{width:100%;height:18px;display:block}
+.trd-note{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
 .flow-lots{display:block;font-size:10px;color:var(--muted)}
 </style>
 <script>
@@ -764,6 +777,33 @@ function flowTW(){
   $('#flow-hint').textContent=`台股法人資料到 ${fmtD(days[days.length-1])}`;
 }
 
+// （12/03 路線圖第 6 步）產業近 20 日法人資金趨勢小圖：insights.py ind_trend()；全市場、合計不含避險，不隨上方按鈕變動
+const TRD_MIN_YI=5, TRD_MIN_PCT=1, TRD_K=12, TRD_DOM=60;   // 事先定好、寫死不調
+function trendTW(){
+  const T=window.STATS&&STATS.ind_trend, box=$('#flow-tw-trend'); if(!box) return;
+  if(!T||!T.ind){box.hidden=true;return;}
+  const n=T.days.length, sum=a=>a.reduce((x,y)=>x+y,0);
+  const rows=Object.entries(T.ind).map(([k,v])=>{const s20=sum(v.d);return {k,v,s20,s5:sum(v.d.slice(-5)),p:v.v20?s20/v.v20*100:0};})
+    .filter(r=>Math.abs(r.s20)>=TRD_MIN_YI&&Math.abs(r.p)>=TRD_MIN_PCT).sort((a,b)=>Math.abs(b.s20)-Math.abs(a.s20)).slice(0,TRD_K);
+  if(!rows.length){box.hidden=true;return;}
+  // 每列各自縮放（看形狀），但分母至少取全體單日絕對值第 75 百分位，避免小產業被放大
+  const all=Object.values(T.ind).flatMap(v=>v.d.map(Math.abs)).sort((a,b)=>a-b), p75=all[Math.floor(all.length*.75)]||1;
+  const up=css('--up'), down=css('--down'), W=n*6, H=18, mid=H/2;
+  const f0=x=>{const a=Math.abs(x);return (x>0?'+':x<0?'−':'')+(a>=100?a.toFixed(0):a.toFixed(1));};
+  const svg=r=>{const d=r.v.d, m=Math.max(p75,...d.map(Math.abs));
+    let s=`<rect x="${(n-5)*6-1}" y="0" width="31" height="${H}" fill="var(--track)"/><line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="var(--line)" stroke-width="1"/>`;
+    d.forEach((x,j)=>{ if(!x) return; const h=Math.max(1,Math.abs(x)/m*(mid-1)), big=Math.abs(r.s20)>0&&Math.abs(x)>Math.abs(r.s20)*.5&&Math.abs(x)>=TRD_MIN_YI;
+      s+=`<rect x="${j*6+1}" y="${x>0?mid-h:mid}" width="4" height="${h}" fill="${x>0?up:down}"${big?' stroke="var(--ink)" stroke-width="1"':''}/>`;});
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${s}</svg>`;};
+  const dom=r=>r.v.top_pct>=TRD_DOM;
+  $('#trd-s').textContent=`各產業近 ${n} 日法人資金趨勢（${rows.length} 個）`;
+  $('#trd-t').innerHTML=`<div class="trd-h"><span>產業</span><span style="text-align:right">5日</span><span style="text-align:right">20日</span><span style="text-align:right">占比</span><span>每天（左舊→右新）</span></div>`+
+    rows.map(r=>`<button class="trd-r" data-ind="${esc(r.k)}" data-m="tw" title="${esc(r.k)}｜${fmtD(T.days[0])}～${fmtD(T.date)}｜外資 5日 ${f0(r.v.f5)}／20日 ${f0(r.v.f20)} 億、投信 5日 ${f0(r.v.t5)}／20日 ${f0(r.v.t20)} 億｜最大成分股 ${esc(r.v.top)} 占產業成交值 ${r.v.top_pct}%">`+
+      `<span class="tn">${esc(r.k)}${dom(r)?'<i>•</i>':''}</span><span class="num ${cls(r.s5)}">${f0(r.s5)}</span><span class="num ${cls(r.s20)}">${f0(r.s20)}</span><span class="tp">${r.p>0?'+':'−'}${Math.abs(r.p).toFixed(1)}%</span>${svg(r)}</button>`).join('')+
+    `<div class="trd-note">三大法人合計（不含避險）每天買賣超，單位億元；全市場，不跟上方外資／投信、上市／上櫃按鈕變動。占比＝20 日累計 ÷ 產業 20 日成交值；只列 20 日累計 ≥${TRD_MIN_YI} 億且占比 ≥${TRD_MIN_PCT}% 的產業。每列柱子比例不同、請看數字；灰底＝最近 5 天；加框＝單日超過 20 日累計一半（常見於投信調整 ETF 成分）；•＝最大一檔占產業成交值 ${TRD_DOM}% 以上，主要反映那一檔。按住列看外資／投信分開。法人資料至 ${fmtD(T.date)}・只描述，非訊號</div>`;
+  box.hidden=false;
+}
+
 function flowUS(){
   // 漲跌幅至少 1% 才列入，避免小漲 0.01% 也被當成「買盤積極」
   const v=s=>mode==='today'?s.v[4]:s.sum, chg=s=>mode==='today'?s.d1:s.d5, TH=1;
@@ -776,7 +816,7 @@ function flowUS(){
 }
 const css=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
 
-function flows(){ if(!TW||!US) return; boardSegs(); uboardSegs(); try{rankTW();}catch(e){} try{rankUS();}catch(e){} try{flowTW();}catch(e){} try{flowUS();}catch(e){} }
+function flows(){ if(!TW||!US) return; boardSegs(); uboardSegs(); try{rankTW();}catch(e){} try{rankUS();}catch(e){} try{flowTW();}catch(e){} try{trendTW();}catch(e){} try{flowUS();}catch(e){} }
 document.querySelectorAll('#flow-who button').forEach(b=>b.onclick=()=>{
   who=b.dataset.k; document.querySelectorAll('#flow-who button').forEach(x=>x.setAttribute('aria-pressed',x===b)); flowTW();
 });
@@ -822,7 +862,7 @@ const _open=openSheet; openSheet=function(mk,name,refresh){ _open(mk,name,refres
 const _render=render; render=function(){ _render(); flows(); };
 if(TW&&US) flows();
 // data-stats.js（產業連續天數標籤）由 stats.html 另外載入，到了再重畫一次產業列
-const waitS=setInterval(()=>{ if(window.STATS){ clearInterval(waitS); try{ if(window.INST&&TW) flowTW(); }catch(e){} } },500);
+const waitS=setInterval(()=>{ if(window.STATS){ clearInterval(waitS); try{ if(window.INST&&TW) flowTW(); }catch(e){} try{ trendTW(); }catch(e){} } },500);
 setTimeout(()=>clearInterval(waitS),30000);
 loadInst().then(flows).catch(()=>{ const m=$('#flow-tw-meta'); if(m) m.textContent='三大法人資料載入失敗'; });
 })();

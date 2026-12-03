@@ -1649,6 +1649,18 @@ function render(){
       `<b>${esc(x.name)}</b> <span class="hint">${esc(x.code)}</span> 法人<span class="up">+${y(x.yi)}億</span> <span class="hint">融資−${Math.abs(x.mg).toFixed(0)}%</span> ${pc(x.r5)}</button></div>`).join('')+
       `<div class="hint" style="font-size:11px;line-height:1.5;margin-top:3px">外資＋投信 5 日買超、融資 5 日減少 ≥${CL.rule[3]}%，排除 5 日跌超過 ${Math.abs(CL.rule[5])}%（避免斷頭）。融資至 ${esc(fmtD(CL.date))}（約 21 點公布）。只描述，非推薦；融資減少也可能是追繳、停資或處置。</div>`;
   }
+  // （12/03 第 9 步）名單事後追蹤：insights.py → track.py；放在展開內容最下面，收合高度不變
+  const TK=T.track;
+  if(TK&&TK.rows&&(P||Z||CL)){
+    const pc=v=>v==null?'—':`<span class="${v>0?'up':v<0?'down':'hint'}">${v>0?'+':v<0?'−':''}${Math.abs(v).toFixed(2)}%</span>`;
+    ph+=`<div class="tn-fh" style="margin-top:8px"><b>這些名單過去準不準？</b> <span class="hint">${TK.span?esc(fmtD(TK.span[0]))+'～'+esc(fmtD(TK.span[1])):''} 回推</span></div>`+
+      TK.rows.map(r=>{const lv=r.live||{};
+        return `<div style="margin:4px 0;line-height:1.45;white-space:normal" title="t 值 5日 ${r.t5} / 20日 ${r.t20}・前後半 5日 ${r.h15}% / ${r.h25}%・20 天才算一次：5日 ${r.rob5}% / 20日 ${r.rob20}%">`+
+        `<b>${esc(r.name)}</b> <span class="hint">→</span> <b>${esc(r.verdict)}</b><br>`+
+        `<span class="hint">${r.n5||0}次 比同類股</span> 5天${pc(r.avg5)} 20天${pc(r.avg20)}<span class="hint"> 贏${r.hit5==null?'—':r.hit5+'%'}</span>`+
+        `<br><span class="hint">上線後實際名單 ${lv.files||0} 份：${lv.n5?`滿 5 天 ${lv.n5} 筆，平均 `+pc(lv.avg5):'還沒滿 5 天'}</span></div>`;}).join('')+
+      `<div class="hint" style="font-size:11px;line-height:1.5;margin-top:3px">用同一套寫死的規則往回算每天的全部名單；名單出來隔天收盤買（籌碼變乾淨隔 2 天，融資晚上才公布），抱 5／20 個交易日，扣買賣成本 ${(TK.cost*100).toFixed(2)}%，再減掉同一天成交值相近股票的平均（「比同類股」）。同一檔 5 天內重複只算一次。t 值 ≥2.5、前後半年同方向才算有統計優勢。限制：只有約一年、產業分類用現在的、規則是看過近期資料才定的（上線後實際名單才是真正的檢驗）。這是過去平均，不代表之後，也不是推薦。</div>`;
+  }
   $('#tn-pick-t').innerHTML=ph;
   const live=TW&&TW.live&&TW.live.intraday;
   $('#tn-meta').textContent=live?'這是上一個交易日的盤後重點；盤中即時請按「看細節」':'點任一行看個股或產業明細';

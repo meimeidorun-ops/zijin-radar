@@ -635,6 +635,11 @@ if(canHover){
 .fi-row{display:grid;grid-template-columns:6.5em 1fr 4.2em;align-items:center;gap:8px;font-size:13px;padding:4px 6px;margin-inline:-6px;border-radius:7px;cursor:pointer;border:0;background:transparent;color:inherit;font-family:inherit;text-align:left;width:calc(100% + 12px)}
 .fi-row:hover{background:var(--hover)}
 .fi-row .bname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 12/03：產業外資／投信連續天數小標籤（外5、投3；紅＝連買、綠＝連賣） */
+.fi-wrap.has-tg .fi-row{grid-template-columns:9.5em 1fr 4.2em}
+.fi-row .bname .fi-tg{display:inline-block;font-size:10.5px;font-weight:700;line-height:1.4;border-radius:4px;padding:0 3px;margin-left:3px;vertical-align:1px;font-family:var(--mono)}
+.fi-tg.b{color:var(--up);border:1px solid var(--up)} .fi-tg.s{color:var(--down);border:1px solid var(--down)}
+.fi-note{font-size:11px;color:var(--muted);margin-top:4px;grid-column:1/-1}
 .fi-row .btrack{height:12px}
 .flow-lots{display:block;font-size:10px;color:var(--muted)}
 </style>
@@ -746,8 +751,15 @@ function flowTW(){
   const arr=Object.entries(ind).filter(([k])=>k!=='未分類');
   const ins=arr.filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,8), outs=arr.filter(x=>x[1]<0).sort((a,b)=>a[1]-b[1]).slice(0,8);
   const mx=Math.max(1e-9,...[...ins,...outs].map(x=>Math.abs(x[1])));
-  const col=(title,a,color)=>`<div class="fi-col"><h4>${title}</h4>`+(a.length?a.map(([k,v])=>`<button class="fi-row" data-ind="${esc(k)}" data-m="tw" data-sort="${v>=0?'buy':'sell'}"><span class="bname">${esc(k)}</span><span class="btrack"><span class="bfill" style="width:${Math.abs(v)/mx*100}%;background:${color}"></span></span><span class="bval num ${cls(v)}">${f1(v)}</span></button>`).join(''):'<div class="hint">無</div>')+'</div>';
-  $('#flow-tw-ind').innerHTML=col('資金流入（買超）',ins,up)+col('資金流出（賣超）',outs,down);
+  // 外資／投信各自連續買賣超天數（insights.py ind_who_streaks；≥2 天才有）
+  const ST=window.STATS&&STATS.ind_streak, tg=k=>!ST?'':[['f','外'],['t','投']].map(([w,t])=>{const x=ST[w]&&ST[w][k]; if(!x) return '';
+    return `<span class="fi-tg ${x[0]>0?'b':'s'}" title="${t==='外'?'外資':'投信'}連續${x[0]>0?'買':'賣'}超 ${Math.abs(x[0])} 天，累計 ${f1(x[1])} 億">${t}${Math.abs(x[0])}</span>`;}).join('');
+  let anyTg=false;
+  const col=(title,a,color)=>`<div class="fi-col"><h4>${title}</h4>`+(a.length?a.map(([k,v])=>{const t=tg(k); if(t) anyTg=true;
+    return `<button class="fi-row" data-ind="${esc(k)}" data-m="tw" data-sort="${v>=0?'buy':'sell'}"><span class="bname">${esc(k)}${t}</span><span class="btrack"><span class="bfill" style="width:${Math.abs(v)/mx*100}%;background:${color}"></span></span><span class="bval num ${cls(v)}">${f1(v)}</span></button>`;}).join(''):'<div class="hint">無</div>')+'</div>';
+  const html=col('資金流入（買超）',ins,up)+col('資金流出（賣超）',outs,down);
+  $('#flow-tw-ind').classList.toggle('has-tg',anyTg);
+  $('#flow-tw-ind').innerHTML=html+(anyTg?`<div class="fi-note">外5＝外資連續 5 天買超、投3＝投信連續 3 天（紅＝連買、綠＝連賣）；產業加總每天 ≥${ST.rule[0]} 億且 ≥ 該產業成交值 ${ST.rule[1]}% 才算一天，沒標＝不到 2 天（一日行情）。法人資料至 ${fmtD(ST.date)}・只描述，非訊號</div>`:'');
   $('#flow-hint').textContent=`台股法人資料到 ${fmtD(days[days.length-1])}`;
 }
 
@@ -808,6 +820,9 @@ const _open=openSheet; openSheet=function(mk,name,refresh){ _open(mk,name,refres
 // 接在原本的 render() 後面（切換最新一日／近 5 日、資料更新時都會重畫）
 const _render=render; render=function(){ _render(); flows(); };
 if(TW&&US) flows();
+// data-stats.js（產業連續天數標籤）由 stats.html 另外載入，到了再重畫一次產業列
+const waitS=setInterval(()=>{ if(window.STATS){ clearInterval(waitS); try{ if(window.INST&&TW) flowTW(); }catch(e){} } },500);
+setTimeout(()=>clearInterval(waitS),30000);
 loadInst().then(flows).catch(()=>{ const m=$('#flow-tw-meta'); if(m) m.textContent='三大法人資料載入失敗'; });
 })();
 </script>

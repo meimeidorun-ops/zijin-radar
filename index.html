@@ -199,6 +199,7 @@ td.r,th.r{text-align:right}
     <div class="tn-blk" id="tn-why-b"><div class="tn-h"><b>為什麼</b><span class="hint" id="tn-why-h"></span></div><div class="tn-why" id="tn-why"></div></div>
     <div class="tn-blk"><div class="tn-h"><span class="flag us">US</span><b id="tn-usd"></b><span class="hint" id="tn-us-h" style="margin-left:auto;font-size:11px"></span></div><div id="tn-us"></div></div>
     <div class="tn-blk"><div class="tn-h"><b>明天看</b></div><ul class="tn-watch" id="tn-watch"></ul></div>
+    <details class="tn-ai" id="tn-pick" hidden><summary id="tn-pick-s"></summary><div id="tn-pick-t"></div></details>
     <details class="tn-ai" id="tn-ai"><summary id="tn-ai-s"></summary><div id="tn-ai-t"></div></details>
     <button class="tn-more" id="tn-more"></button>
   </div>
@@ -1556,6 +1557,16 @@ function render(){
   // 行事曆（法說會、除權息、美國數據）接在籌碼觀察後面，冒號前的標題加粗
   $('#tn-watch').innerHTML=T.watch.map(w=>`<li>${esc(w)}</li>`).join('')+
     (T.cal||[]).map(c=>{const i=c.indexOf('：');return `<li>${i>0?`<b>${esc(c.slice(0,i))}</b>：${esc(c.slice(i+1))}`:esc(c)}</li>`;}).join('');
+  // 法人連買＋交易熱度升溫觀察名單（insights.py watch_list；預設收合；只描述，不是推薦）
+  const P=T.pick;
+  $('#tn-pick').hidden=!P;
+  if(P){
+    const r=P.rule;
+    $('#tn-pick-s').textContent=P.items.length?`法人連買＋熱度升溫 ${P.items.length} 檔（${fmtD(P.date)}・只描述，非推薦）`:`法人連買＋熱度升溫：${fmtD(P.date)} 沒有符合的股票`;
+    $('#tn-pick-t').innerHTML=P.items.map(x=>`<div class="tn-fr"><button class="tn-fi" data-stk="${esc(x.code)}" data-m="tw" data-name="${esc(x.name)}" title="${esc(x.ind)}・法人買超占這幾天成交值 ${x.pct}%・今天成交值 ${x.v} 億">`+
+      `<b>${esc(x.name)}</b> <span class="hint">${esc(x.code)}</span> 連${x.days}天 <span class="up">+${x.yi>=10?x.yi.toFixed(0):x.yi.toFixed(1)}億</span> <span class="hint">熱度×${x.x}</span></button></div>`).join('')+
+      `<div class="hint" style="font-size:11px;line-height:1.5;margin-top:3px">外資＋投信合計（不含自營）每天買超 ≥${r[0]} 億且 ≥ 當天成交值 ${r[1]}%、連 ≥${r[2]} 天；成交值是 20 日平均 ${r[5]} 倍以上（熱度×＝倍數）。法人資料至 ${esc(fmtD(P.date))}。只列出已發生的事，不是推薦；回測顯示籌碼訊號沒有統計優勢，不能拿來選股。</div>`;
+  }
   const live=TW&&TW.live&&TW.live.intraday;
   $('#tn-meta').textContent=live?'這是上一個交易日的盤後重點；盤中即時請按「看細節」':'點任一行看個股或產業明細';
   const I=window.INSIGHT, ai=I&&I.summary&&I.summary.source==='ai'&&I.facts&&I.facts.tw_date===T.tw_date;

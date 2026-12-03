@@ -194,6 +194,7 @@ td.r,th.r{text-align:right}
   <section id="tn-sec" hidden>
   <div class="card tn-card">
     <div class="tn-top"><h2>今晚三件事</h2><span class="hint" id="tn-meta"></span></div>
+    <div class="tn-flow" id="tn-flow" hidden></div>
     <div class="tn-blk"><div class="tn-h"><span class="flag tw">TW</span><b id="tn-twd"></b></div><div class="tn-head" id="tn-head"></div><div id="tn-tw"></div></div>
     <div class="tn-blk" id="tn-why-b"><div class="tn-h"><b>為什麼</b><span class="hint" id="tn-why-h"></span></div><div class="tn-why" id="tn-why"></div></div>
     <div class="tn-blk"><div class="tn-h"><span class="flag us">US</span><b id="tn-usd"></b></div><div id="tn-us"></div></div>
@@ -1489,6 +1490,16 @@ load().then(()=>{ patchBars(); chipBlock(); if(window.__renderIns) __renderIns()
 .tn-ai p{margin:2px 0}
 .tn-ai a{color:var(--tw);text-decoration:none}
 .tn-more{align-self:stretch;font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:8px;padding:9px;cursor:pointer}
+/* 錢往哪去：法人連買／連賣的產業（各一行，不換行，太長切掉） */
+.tn-flow{display:flex;flex-direction:column;gap:0;border-left:3px solid var(--line);padding:0 0 0 6px}
+.tn-fh{display:flex;align-items:baseline;gap:6px;font-size:13px;white-space:nowrap}
+.tn-fh .hint{margin-left:auto;font-size:11px;overflow:hidden;text-overflow:ellipsis}
+.tn-fr{display:flex;align-items:center;gap:0;font-size:12.5px;line-height:1.45;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+.tn-fr::-webkit-scrollbar{display:none}
+.tn-fr>b{flex:none;margin-right:2px}
+.tn-fi{flex:none;border:0;background:transparent;color:inherit;font:inherit;padding:3px 2px;border-radius:6px;cursor:pointer;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+.tn-fi:hover{background:var(--hover)}
+.tn-fi .hint{font-size:12px;margin:0 1px}
 /* 精簡模式：只留卡片，其他區塊收起來 */
 body.tn-compact .wrap>.bar,body.tn-compact .wrap>#sum,body.tn-compact .wrap>section:not(#tn-sec){display:none}
 </style>
@@ -1510,6 +1521,13 @@ function render(){
   $('#tn-twd').textContent=`台股 ${fmtD(T.tw_date)} 收盤後`;
   $('#tn-usd').textContent=`美股 ${fmtD(T.us_date)} 收盤（台灣時間前一晚）`;
   $('#tn-head').textContent=T.head;
+  // 錢往哪去：法人連買／連賣的產業前 3（insights.py flow_streaks；只描述已發生的事）
+  const F=T.flow, fy=v=>(v>0?'+':'−')+Math.abs(v).toFixed(0);
+  const frow=(lab,a,c)=>a&&a.length?`<div class="tn-fr"><b class="${c}">${lab}</b>`+a.map(x=>
+    `<button class="tn-fi" data-ind="${esc(x.ind)}" data-m="tw" title="${esc(fmtD(x.since))} 起連 ${x.days} 天">${esc(x.ind)} <span class="hint">${x.days}天</span><span class="${c}">${fy(x.yi)}</span></button>`).join('')+'</div>':'';
+  const fh=F?frow('連買',F.buy,'up')+frow('連賣',F.sell,'down'):'';
+  $('#tn-flow').hidden=!fh;
+  $('#tn-flow').innerHTML=fh?`<div class="tn-fh"><b>錢往哪去</b><span class="hint">單位億・法人資料至 ${esc(fmtD(F.date))}・只描述，非訊號</span></div>`+fh:'';
   $('#tn-tw').innerHTML=T.tw.map(line).join('');
   $('#tn-us').innerHTML=T.us.map(line).join('')||'<div class="hint">美股資料未更新</div>';
   // 行事曆（法說會、除權息、美國數據）接在籌碼觀察後面，冒號前的標題加粗

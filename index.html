@@ -270,7 +270,7 @@ td.r,th.r{text-align:right}
       <div class="card"><h3><span class="flow-dot up-bg"></span>買超前 20</h3><div class="meta" id="flow-tw-meta"></div><div class="tscroll"><table id="flow-tw-buy"></table></div></div>
       <div class="card"><h3><span class="flow-dot down-bg"></span>賣超前 20</h3><div class="meta">單位：億元（買賣超張數 × 當日收盤價）</div><div class="tscroll"><table id="flow-tw-sell"></table></div></div>
     </div>
-    <div class="card" style="margin-top:16px"><h3>法人資金流進／流出哪些產業</h3><div class="meta">各產業個股買賣超金額加總（億元），點產業看相關個股</div><div class="fi-wrap" id="flow-tw-ind"></div><details class="trd" id="flow-tw-trend" hidden><summary id="trd-s"></summary><div id="trd-t"></div></details></div>
+    <div class="card" style="margin-top:16px"><h3>法人資金流進／流出哪些產業</h3><div class="meta">各產業個股買賣超金額加總（億元），點產業看相關個股</div><div class="fi-wrap" id="flow-tw-ind"></div><details class="trd" id="flow-tw-trend" hidden><summary id="trd-s"></summary><div id="trd-t"></div></details><details class="trd" id="flow-tw-big" hidden><summary id="big-s"></summary><div id="big-t"></div></details></div>
   </div>
   <div data-mk="us" class="flow-block">
     <div class="flow-bar"><span class="flag us">US</span><b>帶量上漲／帶量下跌</b><span class="hint">美股沒有公開的法人買賣資料，這裡是推估</span><div class="seg uboard-seg" role="group" aria-label="美股交易所"></div></div>
@@ -655,6 +655,16 @@ if(canHover){
 .trd-r .tp{color:var(--muted);font-size:11px;text-align:right;font-family:var(--mono)}
 .trd-r svg{width:100%;height:18px;display:block}
 .trd-note{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
+.big-h,.big-r{display:grid;grid-template-columns:5.6em 3.4em 3.4em 3.6em 1fr;gap:5px;align-items:center}
+.big-h{font-size:11px;color:var(--muted);margin:6px 0 2px}
+.big-h b{color:var(--ink);font-weight:600}
+.big-r{font-size:12px;padding:3px 4px;margin-inline:-4px;border-radius:6px;cursor:pointer;border:0;background:transparent;color:inherit;font-family:inherit;text-align:left;width:calc(100% + 8px);min-height:24px}
+.big-r:hover{background:var(--hover)}
+.big-r .tn,.big-r .tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.big-r .tn i{font-style:normal;color:var(--muted)}
+.big-r .num{font-family:var(--mono);text-align:right}
+.big-r .tp,.big-r .tc{color:var(--muted);font-size:11px;text-align:right;font-family:var(--mono)}
+.big-r .tt{color:var(--muted);font-size:11px}
 .flow-lots{display:block;font-size:10px;color:var(--muted)}
 </style>
 <script>
@@ -804,6 +814,20 @@ function trendTW(){
   box.hidden=false;
 }
 
+// （12/03 路線圖第 8 步）集保 400 張以上大戶週增減，依產業加總（insights.py ind_big_week）；週資料、全市場
+function bigTW(){
+  const B=window.STATS&&STATS.ind_big, box=$('#flow-tw-big'); if(!box) return;
+  if(!B||!(B.buy.length+B.sell.length)){box.hidden=true;return;}
+  const f0=x=>{const a=Math.abs(x);return (x>0?'+':x<0?'−':'')+(a>=100?a.toFixed(0):a.toFixed(1));};
+  const row=r=>`<button class="big-r" data-ind="${esc(r.ind)}" data-m="tw" title="${esc(r.ind)}｜大戶比例增加 ${r.up} 檔、減少 ${r.dn} 檔｜貢獻最大：${esc(r.top)}（${r.top_code}）${f0(r.top_yi)} 億、比例 ${r.top_dp>0?'+':''}${r.top_dp} 點">`+
+    `<span class="tn">${esc(r.ind)}${r.dom?'<i>•</i>':''}</span><span class="num ${cls(r.yi)}">${f0(r.yi)}</span><span class="tp">${r.pct>0?'+':'−'}${Math.abs(r.pct).toFixed(2)}%</span><span class="tc">${r.up}↑${r.dn}↓</span><span class="tt">${esc(r.top)} ${f0(r.top_yi)}</span></button>`;
+  const head=t=>`<div class="big-h"><span><b>${t}</b></span><span style="text-align:right">億元</span><span style="text-align:right">占市值</span><span style="text-align:right">家數</span><span>最大一檔</span></div>`;
+  $('#big-s').textContent=`集保大戶週增減的產業（${fmtD(B.date)}，週資料）`;
+  $('#big-t').innerHTML=(B.buy.length?head('大戶增加')+B.buy.map(row).join(''):'')+(B.sell.length?head('大戶減少')+B.sell.map(row).join(''):'')+
+    `<div class="trd-note">集保 400 張以上大戶持股比例 ${fmtD(B.prev)}→${fmtD(B.date)}${B.gap>10?`（中間缺一週，是 ${Math.round(B.gap/7)} 週變化）`:''}的變化 × 發行股數 × 股價，依產業加總（億元）；只列 ±${B.rule[1]} 億以上，各最多 6 個。家數＝比例增加／減少的檔數；•＝最大一檔占產業增減 ${B.rule[2]}% 以上，主要反映那一檔。比例一週變動 ≥${B.rule[0]} 個百分點的（多半是增減資、轉換債）不算，這週排除 ${B.excl} 檔。400 張以上也包含外資、投信、ETF 的集保帳戶，不等於主力。每週六更新・只描述，非訊號</div>`;
+  box.hidden=false;
+}
+
 function flowUS(){
   // 漲跌幅至少 1% 才列入，避免小漲 0.01% 也被當成「買盤積極」
   const v=s=>mode==='today'?s.v[4]:s.sum, chg=s=>mode==='today'?s.d1:s.d5, TH=1;
@@ -816,7 +840,7 @@ function flowUS(){
 }
 const css=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
 
-function flows(){ if(!TW||!US) return; boardSegs(); uboardSegs(); try{rankTW();}catch(e){} try{rankUS();}catch(e){} try{flowTW();}catch(e){} try{trendTW();}catch(e){} try{flowUS();}catch(e){} }
+function flows(){ if(!TW||!US) return; boardSegs(); uboardSegs(); try{rankTW();}catch(e){} try{rankUS();}catch(e){} try{flowTW();}catch(e){} try{trendTW();}catch(e){} try{bigTW();}catch(e){} try{flowUS();}catch(e){} }
 document.querySelectorAll('#flow-who button').forEach(b=>b.onclick=()=>{
   who=b.dataset.k; document.querySelectorAll('#flow-who button').forEach(x=>x.setAttribute('aria-pressed',x===b)); flowTW();
 });
@@ -862,7 +886,7 @@ const _open=openSheet; openSheet=function(mk,name,refresh){ _open(mk,name,refres
 const _render=render; render=function(){ _render(); flows(); };
 if(TW&&US) flows();
 // data-stats.js（產業連續天數標籤）由 stats.html 另外載入，到了再重畫一次產業列
-const waitS=setInterval(()=>{ if(window.STATS){ clearInterval(waitS); try{ if(window.INST&&TW) flowTW(); }catch(e){} try{ trendTW(); }catch(e){} } },500);
+const waitS=setInterval(()=>{ if(window.STATS){ clearInterval(waitS); try{ if(window.INST&&TW) flowTW(); }catch(e){} try{ trendTW(); }catch(e){} try{ bigTW(); }catch(e){} } },500);
 setTimeout(()=>clearInterval(waitS),30000);
 loadInst().then(flows).catch(()=>{ const m=$('#flow-tw-meta'); if(m) m.textContent='三大法人資料載入失敗'; });
 })();

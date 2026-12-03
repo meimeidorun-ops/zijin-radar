@@ -197,7 +197,7 @@ td.r,th.r{text-align:right}
     <div class="tn-flow" id="tn-flow" hidden></div>
     <div class="tn-blk"><div class="tn-h"><span class="flag tw">TW</span><b id="tn-twd"></b></div><div class="tn-head" id="tn-head"></div><div id="tn-tw"></div></div>
     <div class="tn-blk" id="tn-why-b"><div class="tn-h"><b>為什麼</b><span class="hint" id="tn-why-h"></span></div><div class="tn-why" id="tn-why"></div></div>
-    <div class="tn-blk"><div class="tn-h"><span class="flag us">US</span><b id="tn-usd"></b></div><div id="tn-us"></div></div>
+    <div class="tn-blk"><div class="tn-h"><span class="flag us">US</span><b id="tn-usd"></b><span class="hint" id="tn-us-h" style="margin-left:auto;font-size:11px"></span></div><div id="tn-us"></div></div>
     <div class="tn-blk"><div class="tn-h"><b>明天看</b></div><ul class="tn-watch" id="tn-watch"></ul></div>
     <details class="tn-ai" id="tn-ai"><summary id="tn-ai-s"></summary><div id="tn-ai-t"></div></details>
     <button class="tn-more" id="tn-more"></button>
@@ -1494,6 +1494,8 @@ load().then(()=>{ patchBars(); chipBlock(); if(window.__renderIns) __renderIns()
 .tn-ln{display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;font:inherit;font-size:13.5px;line-height:1.6;padding:3px 4px;margin:0 -4px;border-radius:6px;cursor:pointer}
 .tn-ln:hover{background:var(--hover)}
 .tn-ln b{font-weight:700}
+.tn-fol{white-space:nowrap}
+.tn-fol .hint{font-size:inherit}
 .tn-nw{display:block;font-size:11px;color:var(--tw);text-decoration:none;padding:0 4px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tn-nw:hover{text-decoration:underline}
 .tn-why{font-size:13px;line-height:1.65;color:var(--ink2)}
@@ -1527,7 +1529,12 @@ function setCompact(v){
   $('#tn-more').textContent=v?'看細節（產業熱度、成交值排行、法人明細、籌碼…）':'收起細節，只看三件事';
   try{ localStorage.setItem('tn-compact',v?'1':'0'); }catch(e){}
 }
-const line=x=>`<button class="tn-ln"${x.stk?` data-stk="${esc(x.stk)}" data-m="${x.m==='us'?'us':'tw'}" data-name="${esc(x.name||x.stk)}"`:x.ind?` data-ind="${esc(x.ind)}" data-m="tw"`:''}>${md(x.t)}</button>`+
+// 對應台股：今天法人有沒有跟（insights.py us_tw / us_follow；「有跟」粗體，其他灰字；金額紅買綠賣）
+const FOL_TIP='對應台股今天三大法人合計（外資＋投信＋自營自行，不含避險）：跟美股同方向、至少 1 億且占族群成交值 1% 以上、過半個股同方向＝有跟；反方向＝反向；其他＝沒明顯動作。只描述已發生的事，不是買賣訊號。';
+const fol=x=>{ if(!x.ft) return ''; const m=x.ft.match(/^(\S+)\s(\S+億)(.*)$/);
+  if(!m) return `<span class="tn-fol hint" title="${FOL_TIP}">・${esc(x.ft)}</span>`;
+  return `<span class="tn-fol" title="${FOL_TIP}">・${x.fs==='y'?`<b>${esc(m[1])}</b>`:`<span class="hint">${esc(m[1])}</span>`} <span class="${x.fy>0?'up':x.fy<0?'down':''}">${esc(m[2])}</span><span class="hint">${esc(m[3])}</span></span>`; };
+const line=x=>`<button class="tn-ln"${x.stk?` data-stk="${esc(x.stk)}" data-m="${x.m==='us'?'us':'tw'}" data-name="${esc(x.name||x.stk)}"`:x.ind?` data-ind="${esc(x.ind)}" data-m="tw"`:''}>${md(x.t)}${fol(x)}</button>`+
   (x.nw?`<a class="tn-nw" href="${esc(x.nw.url)}" target="_blank" rel="noopener">新聞｜${esc(x.nw.title)}</a>`:'');
 function render(){
   const T=window.STATS&&STATS.tonight; if(!T) return;
@@ -1545,6 +1552,7 @@ function render(){
   $('#tn-flow').innerHTML=fh?`<div class="tn-fh"><b>錢往哪去</b><span class="hint">單位億・法人資料至 ${esc(fmtD(F.date))}・只描述，非訊號</span></div>`+fh:'';
   $('#tn-tw').innerHTML=T.tw.map(line).join('');
   $('#tn-us').innerHTML=T.us.map(line).join('')||'<div class="hint">美股資料未更新</div>';
+  $('#tn-us-h').textContent=T.us.some(x=>x.ft)?'法人有沒有跟：只描述，非訊號':'';
   // 行事曆（法說會、除權息、美國數據）接在籌碼觀察後面，冒號前的標題加粗
   $('#tn-watch').innerHTML=T.watch.map(w=>`<li>${esc(w)}</li>`).join('')+
     (T.cal||[]).map(c=>{const i=c.indexOf('：');return `<li>${i>0?`<b>${esc(c.slice(0,i))}</b>：${esc(c.slice(i+1))}`:esc(c)}</li>`;}).join('');

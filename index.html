@@ -1268,6 +1268,8 @@ tr[data-stk]:hover td{background:var(--hover)}
 #stk-inst table td,#stk-inst table th{padding:6px 4px;text-align:right}
 #stk-inst table td:first-child,#stk-inst table th:first-child{text-align:left}
 #stk-inst tr.tot td{font-weight:700;border-top:2px solid var(--line)}
+.stk-odd{font-size:12px;color:var(--muted);margin-top:6px}
+.stk-odd a{color:var(--tw);font-weight:600;text-decoration:none;padding:4px 0;display:inline-block}
 </style>
 
 <div class="scrim" id="stk-scrim" hidden></div>
@@ -1284,6 +1286,7 @@ tr[data-stk]:hover td{background:var(--hover)}
     </div>
     <div class="stk-chart" id="stk-chart"></div>
     <div class="stk-legend" id="stk-legend"></div>
+    <div class="stk-odd" id="stk-odd" hidden></div>
     <div id="stk-chip"></div>
     <div id="stk-inst-wrap">
       <div class="stk-h3"><span>三大法人買賣超</span><small>單位：張｜自營商只算自行買賣，合計不含避險</small></div>
@@ -1446,6 +1449,17 @@ async function drawInst(){
   box.innerHTML=h;
 }
 
+// 零股五檔：證交所 MIS 沒開放跨網域，網頁抓不到 → 連到官方「盤中零股」頁（type=otc 是該頁的零股分頁）
+function twEx(code){
+  try{ const s=TW_SNAPSHOT, d=s.days[s.days.length-1]; return (s.data[d].otc||[]).some(r=>r[0]===code)?'otc':'tse'; }catch(e){ return 'tse'; }
+}
+function drawOdd(){
+  const box=$('#stk-odd');
+  if(cur.m!=='tw'||!/^\d{4,6}[A-Z]?$/.test(cur.code)){box.hidden=true;return;}
+  const ex=twEx(cur.code), url=`https://mis.twse.com.tw/stock/detail-item?id=${ex}_${cur.code}.tw&ex=${ex}&type=otc`;
+  box.innerHTML=`<a href="${url}" target="_blank" rel="noopener">零股五檔 ↗</a>　證交所官方頁，盤中 9:00～13:30 每 5 秒更新`;
+  box.hidden=false;
+}
 function setView(v){
   view=v; stk.querySelectorAll('.stk-tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v)); draw(true);
 }
@@ -1460,7 +1474,7 @@ function openStock(m,code,name){
   scrim2.hidden=false; stk.hidden=false; document.body.classList.add('lock');
   requestAnimationFrame(()=>{scrim2.classList.add('show');stk.classList.add('show');});
   $('#stk-body').scrollTop=0; $('#stk-close').focus({preventScroll:true}); $('#tip').hidden=true;
-  setView(view); drawInst();
+  setView(view); drawInst(); drawOdd();
 }
 function closeStock(){
   if(!cur) return; cur=null; clearInterval(timer); timer=null;

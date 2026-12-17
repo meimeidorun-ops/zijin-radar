@@ -200,6 +200,7 @@ td.r,th.r{text-align:right}
     <div class="tn-blk"><div class="tn-h"><span class="flag us">US</span><b id="tn-usd"></b><span class="hint" id="tn-us-h" style="margin-left:auto;font-size:11px"></span></div><div id="tn-us"></div></div>
     <div class="tn-blk"><div class="tn-h"><b>明天看</b></div><ul class="tn-watch" id="tn-watch"></ul></div>
     <details class="tn-ai" id="tn-pick" hidden><summary id="tn-pick-s"></summary><div id="tn-pick-t"></div></details>
+    <details class="tn-ai" id="tn-ma" hidden><summary id="tn-ma-s"></summary><div id="tn-ma-c"></div><div id="tn-ma-t"></div></details>
     <details class="tn-ai" id="tn-ai"><summary id="tn-ai-s"></summary><div id="tn-ai-t"></div></details>
     <button class="tn-more" id="tn-more"></button>
   </div>
@@ -1583,7 +1584,13 @@ load().then(()=>{ patchBars(); chipBlock(); if(window.__renderIns) __renderIns()
 .tn-watch{margin:0;padding-left:1.2em;font-size:13.5px;line-height:1.7}
 .tn-ai{font-size:13px;line-height:1.7;border-top:1px solid var(--line);padding-top:6px}
 .tn-ai summary{cursor:pointer;color:var(--tw);font-size:12.5px}
-#tn-pick-s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tn-pick-s,#tn-ma-s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 站上均線（12/17）：兩排切換鈕＋一個勾選 */
+.tn-seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;margin:4px 6px 2px 0}
+.tn-seg button{border:0;background:transparent;color:var(--ink2);font:inherit;font-size:12.5px;padding:5px 9px;cursor:pointer}
+.tn-seg button.on{background:var(--chip);color:var(--ink);font-weight:700}
+.tn-mck{font-size:12.5px;color:var(--ink2);white-space:nowrap;cursor:pointer}
+.tn-mx{border:0;background:transparent;color:var(--tw);font:inherit;font-size:12.5px;padding:4px 0;cursor:pointer}
 .tn-ai p{margin:2px 0}
 .tn-ai a{color:var(--tw);text-decoration:none}
 .tn-more{align-self:stretch;font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:8px;padding:9px;cursor:pointer}
@@ -1676,6 +1683,7 @@ function render(){
       `<div class="hint" style="font-size:11px;line-height:1.5;margin-top:3px">用同一套寫死的規則往回算每天的全部名單；名單出來隔天收盤買（籌碼變乾淨隔 2 天，融資晚上才公布），抱 5／20 個交易日，扣買賣成本 ${(TK.cost*100).toFixed(2)}%，再減掉同一天成交值相近股票的平均（「比同類股」）。同一檔 5 天內重複只算一次。t 值 ≥2.5、前後半年同方向才算有統計優勢。限制：只有約一年、產業分類用現在的、規則是看過近期資料才定的（上線後實際名單才是真正的檢驗）。這是過去平均，不代表之後，也不是推薦。</div>`;
   }
   $('#tn-pick-t').innerHTML=ph;
+  renderMA(T.ma);
   const live=TW&&TW.live&&TW.live.intraday;
   $('#tn-meta').textContent=live?'這是上一個交易日的盤後重點；盤中即時請按「看細節」':'點任一行看個股或產業明細';
   const I=window.INSIGHT, ai=I&&I.summary&&I.summary.source==='ai'&&I.facts&&I.facts.tw_date===T.tw_date;
@@ -1690,6 +1698,36 @@ function render(){
     $('#tn-ai-t').innerHTML=I.summary.text.split('\n').filter(Boolean).map(l=>`<p>${md(l)}</p>`).join('');
   }
 }
+// （12/17 許願池）站上均線：三陽開泰（收盤站上 5／10／20 日線）／四海遊龍（再加 60 日季線）。insights.py ma_screen()。
+// 選擇（哪一種、剛站上或全部、只看法人有買）記在 localStorage tn-ma；只重畫這一列
+let MS={k:'3',w:'new',f:0,more:0}; try{ Object.assign(MS,JSON.parse(localStorage.getItem('tn-ma')||'{}')); MS.more=0; }catch(e){}
+function renderMA(M){
+  const box=$('#tn-ma'); if(!box) return;
+  box.hidden=!(M&&M.i3); if(box.hidden) return;
+  $('#tn-ma-s').textContent=`站上均線：三陽開泰 ${M.new3}・四海遊龍 ${M.new4}（今天剛站上）`;
+  const sg=(key,opts)=>`<span class="tn-seg">${opts.map(([v,lab])=>`<button data-ma="${key}" data-v="${v}" class="${MS[key]===v?'on':''}">${lab}</button>`).join('')}</span>`;
+  $('#tn-ma-c').innerHTML=sg('k',[['3','三陽開泰'],['4','四海遊龍']])+sg('w',[['new','今天剛站上'],['all','全部站上']])+
+    `<label class="tn-mck"><input type="checkbox" id="tn-ma-f"${MS.f?' checked':''}> 法人 3 日也買超</label>`;
+  let a=(M['i'+MS.k]||[]).filter(x=>(MS.w==='all'||x.new)&&(!MS.f||(x.f3!=null&&x.f3>0)));
+  const tot=a.length, lim=MS.more?40:10, y=v=>Math.abs(v)>=10?v.toFixed(0):v.toFixed(1);
+  const pc=v=>`<span class="${v>0?'up':v<0?'down':'hint'}">${v>0?'+':v<0?'−':''}${Math.abs(v).toFixed(1)}%</span>`;
+  const nm=MS.k==='3'?'三陽開泰（站上 5／10／20 日線）':'四海遊龍（站上 5／10／20／60 日線）';
+  $('#tn-ma-t').innerHTML=`<div class="tn-fh" style="margin-top:2px"><b>${nm}</b><span class="hint">${MS.w==='new'?'今天剛站上':'全部'} ${tot} 檔・依成交值</span></div>`+
+    (tot?'':`<div class="hint">${fmtD(M.date)} 沒有符合的股票</div>`)+
+    a.slice(0,lim).map(x=>`<div class="tn-fr"><button class="tn-fi" data-stk="${esc(x.code)}" data-m="tw" data-name="${esc(x.name)}" title="${esc(x.ind)}・收盤 ${x.cl}・距 20 日線 ${x.d20}%・成交值 ${x.v} 億・外資＋投信 3 日 ${x.f3==null?'無資料':x.f3+' 億'}">`+
+      `<b>${esc(x.name)}</b> <span class="hint">${esc(x.code)}</span> ${x.cl} ${pc(x.r1)} <span class="hint">${MS.w==='new'?'':x.new?'剛站上・':x.n+(x.n>=60?'+':'')+'天・'}月線${x.d20>0?'+':''}${x.d20}%</span>`+
+      (x.f3!=null&&Math.abs(x.f3)>=0.1?` <span class="hint">法人</span><span class="${x.f3>0?'up':'down'}">${x.f3>0?'+':'−'}${y(Math.abs(x.f3))}億</span>`:'')+`</button></div>`).join('')+
+    (tot>lim?`<button class="tn-mx" data-ma="more">看更多（共 ${tot} 檔，最多列 40）</button>`:'')+
+    `<div class="hint" style="font-size:11px;line-height:1.5;margin-top:3px">收盤價高於 5、10、20 日平均收盤價＝三陽開泰；再高於 60 日（季線）＝四海遊龍。「今天剛站上」＝昨天還沒全部站上。只算 20 日平均成交值 ≥${M.min_avg} 億的股票（排除 ETF、DR）。均線用沒有還原除權息的收盤價，除息後幾天可能失真。法人＝外資＋投信最近 3 天合計（資料至 ${esc(fmtD(M.inst_date||M.date))}）。股價至 ${esc(fmtD(M.date))}。只描述股價跟均線的位置，不是推薦；這個型態還沒做過回測。</div>`;
+}
+$('#tn-ma')&&$('#tn-ma').addEventListener('click',e=>{
+  const b=e.target.closest('[data-ma]'); const f=e.target.closest('#tn-ma-f');
+  if(!b&&!f) return;
+  if(b){ e.preventDefault(); if(b.dataset.ma==='more') MS.more=1; else { MS[b.dataset.ma]=b.dataset.v; MS.more=0; } }
+  if(f){ MS.f=f.checked?1:0; MS.more=0; }
+  try{ localStorage.setItem('tn-ma',JSON.stringify({k:MS.k,w:MS.w,f:MS.f})); }catch(e){}
+  renderMA(window.STATS&&STATS.tonight&&STATS.tonight.ma);
+});
 $('#tn-more').onclick=()=>{ setCompact(!compact); if(!compact) window.scrollTo({top:$('#tn-sec').offsetTop+$('#tn-sec').offsetHeight-60,behavior:'smooth'}); };
 // STATS／INSIGHT 由其他模組非同步載入，載好就畫
 let tries=0; (function wait(){ if(window.STATS&&STATS.tonight){ render(); if(!window.INSIGHT&&tries<40){ tries++; setTimeout(()=>{render();},500);} return; } if(tries++<60) setTimeout(wait,250); })();

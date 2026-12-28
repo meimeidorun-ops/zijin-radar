@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111723'/%3E%3Crect x='6' y='16' width='5' height='10' rx='1' fill='%232a78d6'/%3E%3Crect x='13.5' y='9' width='5' height='17' rx='1' fill='%23eb6834'/%3E%3Crect x='21' y='12' width='5' height='14' rx='1' fill='%232a78d6'/%3E%3C/svg%3E">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
-<script>window.__BUILD="1cf48f4306"</script>
-<script src="data-tw.js?v=82d73384"></script>
+<script>window.__BUILD="3f361d5ec5"</script>
+<script src="data-tw.js?v=1ea96867"></script>
 <script src="data-us.js?v=2147bb5a"></script>
 <title>資金流向雷達</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -762,7 +762,7 @@ const lots=x=>(x>0?'+':x<0?'−':'')+Math.abs(x).toLocaleString('en-US')+' 張';
 
 function loadInst(){
   if(window.INST) return Promise.resolve();
-  return instP||(instP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='data-inst.js?v=157e21f1';s.onload=ok;s.onerror=()=>{instP=null;no()};document.head.appendChild(s);}));
+  return instP||(instP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='data-inst.js?v=a57f41dd';s.onload=ok;s.onerror=()=>{instP=null;no()};document.head.appendChild(s);}));
 }
 
 function row(M,s,i,val,max,sub,chg,color){
@@ -1196,7 +1196,7 @@ loadSub().catch(()=>{});
 (function(){
 let P=null, sel=null, full=false, openSub=null, openUs=null;
 function load(){ if(window.INSIGHT) return Promise.resolve();
-  return P||(P=new Promise((ok,no)=>{const s=document.createElement('script');s.src='data-insight.js?v=ad761e22';s.onload=ok;s.onerror=()=>{P=null;no()};document.head.appendChild(s);})); }
+  return P||(P=new Promise((ok,no)=>{const s=document.createElement('script');s.src='data-insight.js?v=d01284e9';s.onload=ok;s.onerror=()=>{P=null;no()};document.head.appendChild(s);})); }
 // 只支援 **粗體** 與 [新聞標題](https://…) 兩種格式
 const md=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
 // 有相關新聞的訊號下面多一行新聞標題（點開原文）
@@ -1505,7 +1505,7 @@ async function drawInst(){
   const box=$('#stk-inst');
   if(cur.m!=='tw'){$('#stk-inst-wrap').hidden=true;return;}
   $('#stk-inst-wrap').hidden=false; box.innerHTML='<div class="hint">載入中…</div>';
-  try{ if(!window.INST) await loadScript('data-inst.js?v=157e21f1'); }catch(e){ box.innerHTML='<div class="hint">三大法人資料載入失敗</div>'; return; }
+  try{ if(!window.INST) await loadScript('data-inst.js?v=a57f41dd'); }catch(e){ box.innerHTML='<div class="hint">三大法人資料載入失敗</div>'; return; }
   if(!INST.s||!INST.days){box.innerHTML='<div class="hint">三大法人資料異常，請稍後重新整理</div>';return;}
   const rows=INST.s[cur.code];
   if(!rows){box.innerHTML='<div class="hint">近 10 個交易日沒有三大法人買賣紀錄。</div>';return;}
@@ -1595,7 +1595,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur&&view
 (function(){
 let P=null;
 function load(){ if(window.STATS) return Promise.resolve();
-  return P||(P=new Promise((ok,no)=>{const s=document.createElement('script');s.src='data-stats.js?v=17de9d0a';s.onload=ok;s.onerror=()=>{P=null;no()};document.head.appendChild(s);})); }
+  return P||(P=new Promise((ok,no)=>{const s=document.createElement('script');s.src='data-stats.js?v=7632e632';s.onload=ok;s.onerror=()=>{P=null;no()};document.head.appendChild(s);})); }
 const on=()=>window.STATS&&TW&&STATS.asof===TW.days[4];   // 盤中即時（今天）時不用歷史 z
 const fz=z=>z==null?'—':(z>0?'+':'')+z.toFixed(1);
 const zc=z=>z==null?'flat':z>=1?'hot':z<=-1?'cold':'flat';
